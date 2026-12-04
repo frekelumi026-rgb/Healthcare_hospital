@@ -26,7 +26,7 @@ from models.base import (
 )
 
 
-class Doctor(MedicalStaff):
+class Dokter(MedicalStaff):
     """Dokter dengan tunjangan berdasarkan spesialisasi dan status on-call."""
 
     CRITICAL_SPECIALTIES = frozenset({"Cardiology", "ICU", "Emergency"})
@@ -84,7 +84,7 @@ class Doctor(MedicalStaff):
         return payload
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Doctor":
+    def from_dict(cls, data: dict[str, Any]) -> "Dokter":
         return cls(
             staff_id=data["staff_id"],
             full_name=data["full_name"],
@@ -95,7 +95,7 @@ class Doctor(MedicalStaff):
         )
 
 
-class Nurse(MedicalStaff):
+class Perawat(MedicalStaff):
     """Perawat dengan tunjangan berdasarkan jenis shift dan sertifikasi."""
 
     SHIFT_FACTORS = {"pagi": 1.0, "siang": 1.1, "malam": 1.25}
@@ -158,7 +158,7 @@ class Nurse(MedicalStaff):
         return payload
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Nurse":
+    def from_dict(cls, data: dict[str, Any]) -> "Perawat":
         return cls(
             staff_id=data["staff_id"],
             full_name=data["full_name"],
@@ -169,8 +169,8 @@ class Nurse(MedicalStaff):
         )
 
 
-class MedicalEquipment:
-    """Komponen internal bangsal; dibuat di dalam HospitalWard (composition)."""
+class PeralatanMedis:
+    """Komponen internal bangsal; dibuat di dalam BangsalRumahSakit (composition)."""
 
     def __init__(
         self,
@@ -232,7 +232,7 @@ class MedicalEquipment:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "MedicalEquipment":
+    def from_dict(cls, data: dict[str, Any]) -> "PeralatanMedis":
         return cls(
             equipment_id=data["equipment_id"],
             name=data["name"],
@@ -241,13 +241,13 @@ class MedicalEquipment:
         )
 
     def __repr__(self) -> str:
-        return f"MedicalEquipment({self.__equipment_id!r}, {self.__name!r})"
+        return f"PeralatanMedis({self.__equipment_id!r}, {self.__name!r})"
 
 
-class HospitalWard:
+class BangsalRumahSakit:
     """Bangsal rawat inap.
 
-    Composition: objek MedicalEquipment dibuat di dalam konstruktor dan
+    Composition: objek PeralatanMedis dibuat di dalam konstruktor dan
     tidak pernah diterima sebagai argumen dari luar.
     """
 
@@ -261,7 +261,7 @@ class HospitalWard:
         self.__ward_code = require_text(ward_code, "ward_code")
         self.__ward_class = require_text(ward_class, "ward_class")
         self.__capacity = require_int(capacity, "capacity", 1, 200)
-        self.__equipment: list[MedicalEquipment] = self._build_default_equipment()
+        self.__equipment: list[PeralatanMedis] = self._build_default_equipment()
         self.__beds: dict[str, str | None] = {
             f"{self.__ward_code}-{index:02d}": None
             for index in range(1, self.__capacity + 1)
@@ -292,13 +292,13 @@ class HospitalWard:
         return {code: occupant for code, occupant in self.__beds.items() if occupant}
 
     @property
-    def equipment(self) -> tuple[MedicalEquipment, ...]:
+    def equipment(self) -> tuple[PeralatanMedis, ...]:
         """Defensive copy: tuple tidak bisa dimutasi dari luar."""
         return tuple(self.__equipment)
 
-    def _build_default_equipment(self) -> list[MedicalEquipment]:
+    def _build_default_equipment(self) -> list[PeralatanMedis]:
         return [
-            MedicalEquipment(
+            PeralatanMedis(
                 equipment_id=f"{self.__ward_code}-EQ{index}",
                 name=name,
                 usage_fee=fee,
@@ -306,9 +306,9 @@ class HospitalWard:
             for index, (name, fee) in enumerate(self.DEFAULT_EQUIPMENT, start=1)
         ]
 
-    def add_equipment(self, name: str, usage_fee: float) -> MedicalEquipment:
+    def add_equipment(self, name: str, usage_fee: float) -> PeralatanMedis:
         """Menambah peralatan: instance tetap dibuat di dalam kelas ini."""
-        equipment = MedicalEquipment(
+        equipment = PeralatanMedis(
             equipment_id=f"{self.__ward_code}-EQ{len(self.__equipment) + 1}",
             name=name,
             usage_fee=usage_fee,
@@ -370,7 +370,7 @@ class HospitalWard:
 
     def _restore_equipment(self, records: list[dict[str, Any]]) -> None:
         """Rehidrasi peralatan tetap dibuat di dalam objek bangsal."""
-        self.__equipment = [MedicalEquipment.from_dict(record) for record in records]
+        self.__equipment = [PeralatanMedis.from_dict(record) for record in records]
 
     def _restore_beds(self, occupants: dict[str, Any]) -> None:
         for bed_code, patient_id in occupants.items():
@@ -387,7 +387,7 @@ class HospitalWard:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "HospitalWard":
+    def from_dict(cls, data: dict[str, Any]) -> "BangsalRumahSakit":
         # Konstruktor mempertahankan composition, lalu data lama ditimpa internal.
         ward = cls(
             ward_code=data["ward_code"],
@@ -399,10 +399,10 @@ class HospitalWard:
         return ward
 
     def __repr__(self) -> str:
-        return f"HospitalWard({self.__ward_code!r}, {self.__ward_class!r})"
+        return f"BangsalRumahSakit({self.__ward_code!r}, {self.__ward_class!r})"
 
 
-class Patient:
+class Pasien:
     """Pasien dengan rekam medis private yang bersifat append-only."""
 
     def __init__(
@@ -507,7 +507,7 @@ class Patient:
         triage_level: int,
         weight_kg: float,
         height_m: float,
-    ) -> "Patient":
+    ) -> "Pasien":
         """Alternative constructor untuk pasien gawat darurat."""
         if isinstance(triage_level, bool) or not isinstance(triage_level, int):
             raise InvalidTriageLevelError(
@@ -542,7 +542,7 @@ class Patient:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Patient":
+    def from_dict(cls, data: dict[str, Any]) -> "Pasien":
         patient = cls(
             medical_id=data["medical_id"],
             full_name=data["full_name"],
@@ -555,11 +555,11 @@ class Patient:
         return patient
 
     def __repr__(self) -> str:
-        return f"Patient({self.__medical_id!r}, {self.__full_name!r})"
+        return f"Pasien({self.__medical_id!r}, {self.__full_name!r})"
 
 
-class PatientAdmission:
-    """Hubungan agregasi antara Patient, Doctor, dan HospitalWard.
+class AdmisiPasien:
+    """Hubungan agregasi antara Pasien, Dokter, dan BangsalRumahSakit.
 
     Objek-objek tersebut dibuat di luar admisi dan dilewatkan sebagai
     argumen konstruktor; admisi tidak mengambil alih siklus hidupnya.
@@ -567,18 +567,18 @@ class PatientAdmission:
 
     def __init__(
         self,
-        patient: Patient,
-        doctor: Doctor,
-        ward: HospitalWard,
+        patient: Pasien,
+        doctor: Dokter,
+        ward: BangsalRumahSakit,
         bed_code: str,
         daily_rate: float,
     ) -> None:
-        if not isinstance(patient, Patient):
-            raise InvalidValueError("Argumen patient harus berupa Patient.")
-        if not isinstance(doctor, Doctor):
-            raise InvalidValueError("Argumen doctor harus berupa Doctor.")
-        if not isinstance(ward, HospitalWard):
-            raise InvalidValueError("Argumen ward harus berupa HospitalWard.")
+        if not isinstance(patient, Pasien):
+            raise InvalidValueError("Argumen patient harus berupa Pasien.")
+        if not isinstance(doctor, Dokter):
+            raise InvalidValueError("Argumen doctor harus berupa Dokter.")
+        if not isinstance(ward, BangsalRumahSakit):
+            raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
         self.__patient = patient
         self.__doctor = doctor
         self.__ward = ward
@@ -589,15 +589,15 @@ class PatientAdmission:
         self.__admitted_at = datetime.now()
 
     @property
-    def patient(self) -> Patient:
+    def patient(self) -> Pasien:
         return self.__patient
 
     @property
-    def doctor(self) -> Doctor:
+    def doctor(self) -> Dokter:
         return self.__doctor
 
     @property
-    def ward(self) -> HospitalWard:
+    def ward(self) -> BangsalRumahSakit:
         return self.__ward
 
     @property
@@ -648,10 +648,10 @@ class PatientAdmission:
             "total": round(room_cost + equipment_cost + doctor_cost, 2),
         }
 
-    def transfer_to(self, ward: HospitalWard, bed_code: str) -> None:
+    def transfer_to(self, ward: BangsalRumahSakit, bed_code: str) -> None:
         """Memindahkan pasien ke bangsal lain sambil menjaga konsistensi bed."""
-        if not isinstance(ward, HospitalWard):
-            raise InvalidValueError("Argumen ward harus berupa HospitalWard.")
+        if not isinstance(ward, BangsalRumahSakit):
+            raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
         if ward.ward_code == self.__ward.ward_code:
             raise InvalidValueError(
                 "Bangsal tujuan harus berbeda dari bangsal saat ini.",
@@ -695,10 +695,10 @@ class PatientAdmission:
         cls,
         data: dict[str, Any],
         *,
-        patient: Patient,
-        doctor: Doctor,
-        ward: HospitalWard,
-    ) -> "PatientAdmission":
+        patient: Pasien,
+        doctor: Dokter,
+        ward: BangsalRumahSakit,
+    ) -> "AdmisiPasien":
         admission = cls(patient, doctor, ward, data["bed_code"], data["daily_rate"])
         admission.__admitted_at = datetime.fromisoformat(data["admitted_at"])
         if data["discharged_at"]:
@@ -707,6 +707,6 @@ class PatientAdmission:
 
     def __repr__(self) -> str:
         return (
-            f"PatientAdmission({self.__patient.medical_id} -> "
+            f"AdmisiPasien({self.__patient.medical_id} -> "
             f"{self.__ward.ward_code}/{self.__bed_code})"
         )
