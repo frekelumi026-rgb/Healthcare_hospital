@@ -1,14 +1,28 @@
 """Hierarki exception kustom untuk sistem alokasi sumber daya rumah sakit.
 
-Stub minimal untuk tahap Hari 2: hanya kelas yang dibutuhkan ``models/base.py``.
-Implementasi lengkap 24 exception dijadwalkan pada Hari 8.
+Tahap perbaikan: menambahkan exception yang diimpor ``models/domain.py``.
+Implementasi 24 exception penuh tetap dijadwalkan pada Hari 8.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["HospitalError", "ValidationError", "InvalidValueError"]
+__all__ = [
+    "HospitalError",
+    "ValidationError",
+    "InvalidVitalSignError",
+    "InvalidTriageLevelError",
+    "EmptyMedicalRecordError",
+    "InvalidValueError",
+    "ResourceError",
+    "WardFullError",
+    "BedOccupiedError",
+    "EquipmentUnavailableError",
+    "StateError",
+    "AdmissionClosedError",
+    "LockedRateError",
+]
 
 
 class HospitalError(Exception):
@@ -39,5 +53,45 @@ class ValidationError(HospitalError):
     code = "VALIDATION_ERROR"
 
 
+class InvalidVitalSignError(ValidationError):
+    code = "INVALID_VITAL_SIGN"
+
+
+class InvalidTriageLevelError(ValidationError):
+    code = "INVALID_TRIAGE_LEVEL"
+
+
+class EmptyMedicalRecordError(ValidationError):
+    code = "EMPTY_MEDICAL_RECORD"
+
+
 class InvalidValueError(ValidationError):
     code = "INVALID_VALUE"
+
+
+class ResourceError(HospitalError):
+    code = "RESOURCE_ERROR"
+
+
+class WardFullError(ResourceError):
+    code = "WARD_FULL"
+
+
+class BedOccupiedError(ResourceError):
+    code = "BED_OCCUPIED"
+
+
+class EquipmentUnavailableError(ResourceError):
+    code = "EQUIPMENT_UNAVAILABLE"
+
+
+class StateError(HospitalError):
+    code = "STATE_ERROR"
+
+
+class AdmissionClosedError(StateError):
+    code = "ADMISSION_CLOSED"
+
+
+class LockedRateError(StateError):
+    code = "RATE_LOCKED"
