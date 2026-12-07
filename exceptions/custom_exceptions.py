@@ -1,7 +1,8 @@
 """Hierarki exception kustom untuk sistem alokasi sumber daya rumah sakit.
 
-Tahap perbaikan: menambahkan exception yang diimpor ``models/domain.py``.
-Implementasi 24 exception penuh tetap dijadwalkan pada Hari 8.
+Tahap perbaikan: exception yang diimpor ``models/domain.py`` dan
+``storage/persistence.py``. Implementasi 24 exception penuh tetap dijadwalkan
+pada Hari 8.
 """
 
 from __future__ import annotations
@@ -22,6 +23,10 @@ __all__ = [
     "StateError",
     "AdmissionClosedError",
     "LockedRateError",
+    "PersistenceError",
+    "DataFileNotFoundError",
+    "CorruptDataError",
+    "SerializationError",
 ]
 
 
@@ -95,3 +100,19 @@ class AdmissionClosedError(StateError):
 
 class LockedRateError(StateError):
     code = "RATE_LOCKED"
+
+
+class PersistenceError(HospitalError):
+    code = "PERSISTENCE_ERROR"
+
+
+class DataFileNotFoundError(PersistenceError):
+    code = "DATA_FILE_NOT_FOUND"
+
+
+class CorruptDataError(PersistenceError):
+    code = "CORRUPT_DATA"
+
+
+class SerializationError(PersistenceError):
+    code = "SERIALIZATION_FAILED"

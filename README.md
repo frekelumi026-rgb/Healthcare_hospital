@@ -11,38 +11,59 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 |---|---|---|---|
 | 1 | Inisiasi repo, `.gitignore`, struktur folder, README | Ketua / semua | Selesai |
 | 2 | `models/base.py` (`MedicalStaff`, validator) & `models/__init__.py` | Anggota 1 | Selesai |
-| 3 | `Doctor`, `Nurse` (inheritance & overriding) | Anggota 2 | Belum |
-| 4 | `MedicalEquipment`, `HospitalWard`, `PatientAdmission` | Anggota 2 & 3 | Belum |
-| 5–7 | Enkapsulasi, `@classmethod`/`@staticmethod`, persistence | Anggota 2–4 | Belum |
-| 8–11 | Exception, service layer, validasi & edge cases | Anggota 1 & 3 | Belum |
-| 12–14 | Refactoring, integrasi, testing & presentasi | Semua | Belum |
+| 3 | `Dokter`, `Perawat` (inheritance & overriding) | Anggota 2 | Selesai |
+| 4 | `PeralatanMedis`, `BangsalRumahSakit`, `AdmisiPasien` | Anggota 2 & 3 | Selesai |
+| 5 | Enkapsulasi & `@property` di `models/domain.py` | Anggota 2 & 3 | Selesai |
+| 6 | `@classmethod` / `@staticmethod` di `models/domain.py` | Anggota 2 | Selesai |
+| 7 | File Storage & Data Persistence — **tag `v1-milestone1`** | Anggota 4 | Selesai |
+| 8–11 | Exception lengkap, service layer, validasi & edge cases | Anggota 1 & 3 | Belum |
+| 12–14 | Refactoring, integrasi `main.py`, testing & presentasi | Semua | Belum |
+
+Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
+`models/domain.py` menyediakan `to_dict()` / `from_dict()` untuk semua kelas,
+`register_emergency_patient()`, `calculate_bmi()`, dan `bmi_category()`.
 
 ## Struktur direktori
 
 ```
 Healthcare_hospital/
 ├── models/
-│   ├── __init__.py        # ekspor model yang sudah tersedia
-│   └── base.py            # MedicalStaff(ABC) + validator bersama
+│   ├── __init__.py        # saat ini hanya mengekspor MedicalStaff
+│   ├── base.py            # MedicalStaff(ABC) + validator bersama
+│   └── domain.py          # Dokter, Perawat, PeralatanMedis,
+│                          # BangsalRumahSakit, Pasien, AdmisiPasien
 ├── exceptions/
 │   ├── __init__.py
-│   └── custom_exceptions.py
+│   └── custom_exceptions.py   # hierarki exception (bertahap)
 ├── storage/
-│   ├── __init__.py
-│   └── persistence.py
+│   ├── __init__.py        # ekspor PersistenceManager
+│   └── persistence.py     # JSON + pathlib, atomic write
 ├── data/
-│   └── app_data.json
-└── main.py
+│   └── app_data.json      # snapshot, diisi saat simpan
+└── main.py                # kerangka; diisi Hari 13
 ```
-
-File yang belum menjadi bagian tahap berjalan masih berupa kerangka kosong.
 
 ## Cara menjalankan
 
 ```bash
-python3 -m compileall -q models exceptions
-python3 -c "from models.base import MedicalStaff; print(MedicalStaff)"
+python3 -m compileall -q models exceptions storage
+python3 - <<'PY'
+from models.base import MedicalStaff
+from models.domain import (
+    Dokter, Perawat, PeralatanMedis, BangsalRumahSakit, Pasien, AdmisiPasien,
+)
+from storage.persistence import PersistenceManager
+pm = PersistenceManager("/tmp/opencode/app_data_test.json")
+pm.save({"version": 2, "items": []})
+assert pm.load()["version"] == 2
+print("semua modul berhasil diimpor")
+PY
 ```
 
-Sementara ini yang bisa dijalankan adalah verifikasi struktur dan import dasar.
-Menu interaktif dan skenario demo masuk pada tahap `main.py` (Hari 13).
+Menu interaktif dan skenario `--demo` masuk pada tahap integrasi `main.py` (Hari 13).
+
+## Alur git tim
+
+1. Anggota membuat branch fitur, push, lalu membuka pull request.
+2. `main` dilindungi: wajib PR dan satu approval ketua sebelum merge.
+3. Ketua me-review, me-merge, lalu membuat tag pada milestone.
