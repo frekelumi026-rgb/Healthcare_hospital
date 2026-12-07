@@ -16,6 +16,7 @@ __all__ = [
     "InvalidTriageLevelError",
     "EmptyMedicalRecordError",
     "InvalidValueError",
+    "InvalidShiftError",
     "ResourceError",
     "WardFullError",
     "BedOccupiedError",
@@ -23,6 +24,12 @@ __all__ = [
     "StateError",
     "AdmissionClosedError",
     "LockedRateError",
+    "DuplicateAdmissionError",
+    "NotFoundError",
+    "StaffNotFoundError",
+    "PatientNotFoundError",
+    "WardNotFoundError",
+    "AdmissionNotFoundError",
     "PersistenceError",
     "DataFileNotFoundError",
     "CorruptDataError",
@@ -116,3 +123,30 @@ class CorruptDataError(PersistenceError):
 
 class SerializationError(PersistenceError):
     code = "SERIALIZATION_FAILED"
+
+class InvalidShiftError(ValidationError):
+    code = "INVALID_SHIFT"
+
+
+class DuplicateAdmissionError(StateError):
+    code = "DUPLICATE_ADMISSION"
+
+
+class NotFoundError(HospitalError):
+    code = "NOT_FOUND"
+
+
+class StaffNotFoundError(NotFoundError):
+    code = "STAFF_NOT_FOUND"
+
+
+class PatientNotFoundError(NotFoundError):
+    code = "PATIENT_NOT_FOUND"
+
+
+class WardNotFoundError(NotFoundError):
+    code = "WARD_NOT_FOUND"
+
+
+class AdmissionNotFoundError(NotFoundError):
+    code = "ADMISSION_NOT_FOUND"
