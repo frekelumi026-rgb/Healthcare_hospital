@@ -16,12 +16,17 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 | 5 | Enkapsulasi & `@property` di `models/domain.py` | Anggota 2 & 3 | Selesai |
 | 6 | `@classmethod` / `@staticmethod` di `models/domain.py` | Anggota 2 | Selesai |
 | 7 | File Storage & Data Persistence — **tag `v1-milestone1`** | Anggota 4 | Selesai |
-| 8–11 | Exception lengkap, service layer, validasi & edge cases | Anggota 1 & 3 | Belum |
+| 8 | Exception lengkap (24 kelas) & ekspor `exceptions/__init__.py` | Anggota 2 & 3 | Selesai |
+| 9–11 | Service layer, validasi & edge cases | Anggota 1 & 3 | Belum |
 | 12–14 | Refactoring, integrasi `main.py`, testing & presentasi | Semua | Belum |
 
 Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
 `models/domain.py` menyediakan `to_dict()` / `from_dict()` untuk semua kelas,
 `register_emergency_patient()`, `calculate_bmi()`, dan `bmi_category()`.
+
+Paket `exceptions` mengekspor 24 exception melalui `__all__`. `HospitalError`
+menjadi akar hierarki dengan cabang `ValidationError`, `ResourceError`,
+`StateError`, `NotFoundError`, dan `PersistenceError`.
 
 ## Struktur direktori
 
@@ -33,8 +38,8 @@ Healthcare_hospital/
 │   └── domain.py          # Dokter, Perawat, PeralatanMedis,
 │                          # BangsalRumahSakit, Pasien, AdmisiPasien
 ├── exceptions/
-│   ├── __init__.py
-│   └── custom_exceptions.py   # hierarki exception (bertahap)
+│   ├── __init__.py        # ekspor __all__ (24 nama exception)
+│   └── custom_exceptions.py   # hierarki 24 exception lengkap
 ├── storage/
 │   ├── __init__.py        # ekspor PersistenceManager
 │   └── persistence.py     # JSON + pathlib, atomic write
@@ -48,6 +53,8 @@ Healthcare_hospital/
 ```bash
 python3 -m compileall -q models exceptions storage
 python3 - <<'PY'
+import exceptions
+assert len(exceptions.__all__) == 24
 from models.base import MedicalStaff
 from models.domain import (
     Dokter, Perawat, PeralatanMedis, BangsalRumahSakit, Pasien, AdmisiPasien,
