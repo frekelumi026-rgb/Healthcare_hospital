@@ -9,6 +9,7 @@ from typing import Any
 from exceptions.custom_exceptions import (
     AdmissionNotFoundError,
     CorruptDataError,
+    DuplicateAdmissionError,
     HospitalError,
     InvalidValueError,
     PatientNotFoundError,
@@ -65,8 +66,16 @@ class HospitalService:
         return tuple(self.__admissions)
 
     @property
+    def audit_log(self) -> tuple[str, ...]:
+        return tuple(self.__audit)
+
+    @property
     def is_dirty(self) -> bool:
         return self.__dirty
+
+    def _log(self, action: str, detail: str) -> None:
+        timestamp = datetime.now().isoformat(timespec="seconds")
+        self.__audit.append(f"[{timestamp}] {action}: {detail}")
 
     def _require_staff(self, staff_id: str) -> MedicalStaff:
         try:
@@ -171,6 +180,177 @@ class HospitalService:
         patient.add_medical_record(note, staff_id=staff_id)
         self.__dirty = True
         self._log("REKAM-MEDIS", patient_id)
+
+    def admit_patient(
+        self,
+        patient_id: str,
+        doctor_id: str,
+        ward_code: str,
+        daily_rate: float,
+        bed_code: str | None = None,
+    ) -> AdmisiPasien:
+        """Mendaftarkan pasien ke bangsal dengan rollback bed otomatis jika gagal."""
+        allocated_ward: BangsalRumahSakit | None = None
+        allocated_bed: str | None = None
+        admission: AdmisiPasien | None = None
+
+        try:
+            patient = self._require_patient(patient_id)
+            doctor = self._require_doctor(doctor_id)
+            ward = self._require_ward(ward_code)
+
+            if any(
+                item.patient.medical_id == patient.medical_id and item.is_active
+                for item in self.__admissions
+            ):
+                raise DuplicateAdmissionError(
+                    "Pasien masih memiliki admisi aktif.",
+                    context={"patient_id": patient.medical_id},
+                )
+
+            ward.assert_equipment_ready()
+            chosen_bed = (
+                ward.first_available_bed()
+                if bed_code is None
+                else require_text(bed_code, "bed_code")
+            )
+            ward.allocate_bed(chosen_bed, patient.medical_id)
+            allocated_ward = ward
+            allocated_bed = chosen_bed
+
+            admission = AdmisiPasien(
+                patient, doctor, ward, chosen_bed, daily_rate
+            )
+            self.__admissions.append(admission)
+        except HospitalError as exc:
+            if allocated_ward is not None and allocated_bed is not None:
+                allocated_ward.release_bed(allocated_bed)
+            self._log(
+                "ADMISI-GAGAL",
+                f"patient={patient_id}, ward={ward_code}, error={exc}",
+            )
+            raise
+        else:
+            self.__dirty = True
+            self._log(
+                "ADMISI-BERHASIL",
+                f"patient={patient.medical_id}, ward={ward.ward_code}, "
+                f"bed={allocated_bed}, doctor={doctor.staff_id}",
+            )
+            return admission
+        finally:
+            self._log(
+                "ADMISI-SELESAI",
+                f"transaksi admisi ditutup untuk patient={patient_id}",
+            )
+
+    def discharge_patient(
+        self,
+        patient_id: str,
+        note: str | None = None,
+        staff_id: str | None = None,
+    ) -> AdmisiPasien:
+        """Memulangkan pasien aktif dan melepas tempat tidur yang digunakan."""
+        admission: AdmisiPasien | None = None
+
+        try:
+            patient = self._require_patient(patient_id)
+            admission = self._require_active_admission(patient.medical_id)
+
+            if note is not None:
+                author_id = (
+                    staff_id if staff_id is not None else admission.doctor.staff_id
+                )
+                self._require_staff(author_id)
+                patient.add_medical_record(note, staff_id=author_id)
+
+            admission.discharge()
+        except HospitalError as exc:
+            self._log(
+                "PULANG-GAGAL",
+                f"patient={patient_id}, error={exc}",
+            )
+            raise
+        else:
+            self.__dirty = True
+            self._log(
+                "PULANG-BERHASIL",
+                f"patient={patient.medical_id}, ward={admission.ward.ward_code}, "
+                f"bed={admission.bed_code}",
+            )
+            return admission
+        finally:
+            self._log(
+                "PULANG-SELESAI",
+                f"transaksi pemulangan ditutup untuk patient={patient_id}",
+            )
+
+    def transfer_patient(
+        self,
+        patient_id: str,
+        target_ward_code: str,
+        target_bed_code: str | None = None,
+    ) -> AdmisiPasien:
+        """Memindahkan pasien ke bangsal lain dengan rollback bed jika gagal."""
+        admission: AdmisiPasien | None = None
+        previous_ward: BangsalRumahSakit | None = None
+        previous_bed: str | None = None
+        target_ward: BangsalRumahSakit | None = None
+        chosen_bed: str | None = None
+        patient_medical_id: str | None = None
+
+        try:
+            patient = self._require_patient(patient_id)
+            patient_medical_id = patient.medical_id
+            admission = self._require_active_admission(patient.medical_id)
+            target_ward = self._require_ward(target_ward_code)
+
+            previous_ward = admission.ward
+            previous_bed = admission.bed_code
+            chosen_bed = (
+                target_ward.first_available_bed()
+                if target_bed_code is None
+                else require_text(target_bed_code, "target_bed_code")
+            )
+
+            admission.transfer_to(target_ward, chosen_bed)
+        except HospitalError as exc:
+            if (
+                target_ward is not None
+                and chosen_bed is not None
+                and patient_medical_id is not None
+                and target_ward.occupied_beds.get(chosen_bed) == patient_medical_id
+                and (admission is None or admission.ward.ward_code != target_ward.ward_code)
+            ):
+                target_ward.release_bed(chosen_bed)
+
+            if (
+                previous_ward is not None
+                and previous_bed is not None
+                and patient_medical_id is not None
+                and previous_ward.is_bed_available(previous_bed)
+            ):
+                previous_ward.allocate_bed(previous_bed, patient_medical_id)
+
+            self._log(
+                "TRANSFER-GAGAL",
+                f"patient={patient_id}, target_ward={target_ward_code}, error={exc}",
+            )
+            raise
+        else:
+            self.__dirty = True
+            self._log(
+                "TRANSFER-BERHASIL",
+                f"patient={patient.medical_id}, "
+                f"from={previous_ward.ward_code}/{previous_bed}, "
+                f"to={target_ward.ward_code}/{chosen_bed}",
+            )
+            return admission
+        finally:
+            self._log(
+                "TRANSFER-SELESAI",
+                f"transaksi pemindahan ditutup untuk patient={patient_id}",
+            )
 
     def active_admissions(self) -> tuple[AdmisiPasien, ...]:
         return tuple(item for item in self.__admissions if item.is_active)
@@ -296,4 +476,3 @@ class HospitalService:
         self.__wards = wards
         self.__admissions = admissions
         self.__audit = list(snapshot.get("audit", []))
-        
