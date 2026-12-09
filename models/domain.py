@@ -11,7 +11,6 @@ from exceptions.custom_exceptions import (
     BedOccupiedError,
     EmptyMedicalRecordError,
     EquipmentUnavailableError,
-    InvalidTriageLevelError,
     InvalidValueError,
     InvalidVitalSignError,
     LockedRateError,
@@ -19,10 +18,12 @@ from exceptions.custom_exceptions import (
 )
 from models.base import (
     MedicalStaff,
+    require_height_m,
     require_int,
     require_nonnegative_float,
     require_positive_float,
     require_text,
+    require_triage_level,
 )
 
 
@@ -455,7 +456,7 @@ class Pasien:
 
     @height_m.setter
     def height_m(self, value: float) -> None:
-        self.__height_m = require_positive_float(value, "height_m", 2.5)
+        self.__height_m = require_height_m(value, "height_m")
 
     @property
     def medical_history(self) -> tuple[str, ...]:
@@ -478,15 +479,13 @@ class Pasien:
         if (
             isinstance(weight_kg, bool)
             or not isinstance(weight_kg, (int, float))
-            or not isinstance(height_m, (int, float))
-            or isinstance(height_m, bool)
             or not 0 < float(weight_kg) <= 500
-            or not 0.3 <= float(height_m) <= 2.5
         ):
             raise InvalidVitalSignError(
-                "Berat badan (0-500 kg) atau tinggi badan (0.3-2.5 m) tidak wajar.",
+                "Berat badan harus antara 0 dan 500 kg.",
                 context={"weight_kg": weight_kg, "height_m": height_m},
             )
+        require_height_m(height_m, "height_m")
         return round(float(weight_kg) / (float(height_m) ** 2), 2)
 
     @staticmethod
@@ -509,16 +508,7 @@ class Pasien:
         height_m: float,
     ) -> "Pasien":
         """Alternative constructor untuk pasien gawat darurat."""
-        if isinstance(triage_level, bool) or not isinstance(triage_level, int):
-            raise InvalidTriageLevelError(
-                "Level triase harus bilangan bulat 1-5.",
-                context={"triage_level": triage_level},
-            )
-        if not 1 <= triage_level <= 5:
-            raise InvalidTriageLevelError(
-                "Level triase harus antara 1 (paling gawat) dan 5.",
-                context={"triage_level": triage_level},
-            )
+        require_triage_level(triage_level)
         medical_id = f"EMG-{datetime.now():%Y%m%d}-{uuid4().hex[:4].upper()}"
         patient = cls(medical_id, full_name, age, weight_kg, height_m)
         patient.__is_emergency = True

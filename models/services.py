@@ -16,7 +16,12 @@ from exceptions.custom_exceptions import (
     StaffNotFoundError,
     WardNotFoundError,
 )
-from models.base import MedicalStaff, require_text
+from models.base import (
+    MedicalStaff,
+    require_height_m,
+    require_text,
+    require_triage_level,
+)
 from models.domain import (
     AdmisiPasien,
     BangsalRumahSakit,
@@ -163,6 +168,11 @@ class HospitalService:
     def add_patient(self, patient: Pasien) -> None:
         if not isinstance(patient, Pasien):
             raise InvalidValueError("Argumen patient harus berupa Pasien.")
+        if patient.medical_id in self.__patients:
+            raise InvalidValueError(
+                "Pasien dengan ID tersebut sudah terdaftar.",
+                context={"medical_id": patient.medical_id},
+            )
         self.__patients[patient.medical_id] = patient
         self.__dirty = True
         self._log("TAMBAH-PASIEN", patient.medical_id)
@@ -170,9 +180,39 @@ class HospitalService:
     def add_ward(self, ward: BangsalRumahSakit) -> None:
         if not isinstance(ward, BangsalRumahSakit):
             raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
+        if ward.ward_code in self.__wards:
+            raise InvalidValueError(
+                "Bangsal dengan kode tersebut sudah terdaftar.",
+                context={"ward_code": ward.ward_code},
+            )
         self.__wards[ward.ward_code] = ward
         self.__dirty = True
         self._log("TAMBAH-BANGSAL", ward.ward_code)
+
+    def register_emergency_patient(
+        self,
+        full_name: str,
+        age: int,
+        triage_level: int,
+        weight_kg: float,
+        height_m: float,
+    ) -> Pasien:
+        """Mendaftarkan pasien gawat darurat dengan validasi triase terpusat."""
+        require_triage_level(triage_level)
+        require_height_m(height_m, "height_m")
+        patient = Pasien.register_emergency_patient(
+            full_name, age, triage_level, weight_kg, height_m
+        )
+        self.add_patient(patient)
+        self._log("REG-EMERGENSI", f"{patient.medical_id}, triase={triage_level}")
+        return patient
+
+    def validate_vital_signs(
+        self, weight_kg: float, height_m: float
+    ) -> dict[str, float | str]:
+        """Mengembalikan BMI dan kategorinya setelah memeriksa batas vital."""
+        bmi = Pasien.calculate_bmi(weight_kg, height_m)
+        return {"bmi": bmi, "category": Pasien.bmi_category(bmi)}
 
     def add_medical_record(self, patient_id: str, note: str, staff_id: str) -> None:
         patient = self._require_patient(patient_id)
