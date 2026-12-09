@@ -17,7 +17,9 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 | 6 | `@classmethod` / `@staticmethod` di `models/domain.py` | Anggota 2 | Selesai |
 | 7 | File Storage & Data Persistence — **tag `v1-milestone1`** | Anggota 4 | Selesai |
 | 8 | Exception lengkap (24 kelas) & ekspor `exceptions/__init__.py` | Anggota 2 & 3 | Selesai |
-| 9–11 | Service layer, validasi & edge cases | Anggota 1 & 3 | Belum |
+| 9 | Service layer dasar (`HospitalService`) | Anggota 3 | Selesai |
+| 10 | Exception handling & rollback bed di service layer | Anggota 2 | Selesai |
+| 11 | Validasi & edge cases (tinggi cm, vital sign, triase, duplikat) | Anggota 1 (ketua) | Selesai |
 | 12–14 | Refactoring, integrasi `main.py`, testing & presentasi | Semua | Belum |
 
 Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
@@ -28,6 +30,10 @@ Paket `exceptions` mengekspor 24 exception melalui `__all__`. `HospitalError`
 menjadi akar hierarki dengan cabang `ValidationError`, `ResourceError`,
 `StateError`, `NotFoundError`, dan `PersistenceError`.
 
+Validator bersama di `models/base.py` mencakup `require_height_m()` dan
+`require_triage_level()`: tinggi dalam sentimeter ditolak dengan petunjuk
+konversi ke meter, dan triase harus bilangan bulat 1–5.
+
 ## Struktur direktori
 
 ```
@@ -35,8 +41,9 @@ Healthcare_hospital/
 ├── models/
 │   ├── __init__.py        # saat ini hanya mengekspor MedicalStaff
 │   ├── base.py            # MedicalStaff(ABC) + validator bersama
-│   └── domain.py          # Dokter, Perawat, PeralatanMedis,
-│                          # BangsalRumahSakit, Pasien, AdmisiPasien
+│   ├── domain.py          # Dokter, Perawat, PeralatanMedis,
+│   │                      # BangsalRumahSakit, Pasien, AdmisiPasien
+│   └── services.py        # HospitalService: alur bisnis & validasi
 ├── exceptions/
 │   ├── __init__.py        # ekspor __all__ (24 nama exception)
 │   └── custom_exceptions.py   # hierarki 24 exception lengkap
@@ -59,6 +66,7 @@ from models.base import MedicalStaff
 from models.domain import (
     Dokter, Perawat, PeralatanMedis, BangsalRumahSakit, Pasien, AdmisiPasien,
 )
+from models.services import HospitalService
 from storage.persistence import PersistenceManager
 pm = PersistenceManager("/tmp/opencode/app_data_test.json")
 pm.save({"version": 2, "items": []})

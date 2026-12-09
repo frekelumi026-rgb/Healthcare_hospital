@@ -6,7 +6,11 @@ import math
 from abc import ABC, abstractmethod
 from typing import Any
 
-from exceptions.custom_exceptions import InvalidValueError
+from exceptions.custom_exceptions import (
+    InvalidTriageLevelError,
+    InvalidValueError,
+    InvalidVitalSignError,
+)
 
 
 def require_text(value: str, field: str) -> str:
@@ -63,6 +67,47 @@ def require_nonnegative_float(value: float, field: str) -> float:
             context={"field": field, "value": value},
         )
     return round(number, 2)
+
+
+def require_height_m(value: float, field: str = "height_m") -> float:
+    """Memastikan tinggi badan dinyatakan dalam meter, bukan sentimeter.
+
+    Input seperti ``170`` (cm) ditolak dengan petunjuk konversi ke ``1.70``
+    meter agar tidak tersimpan sebagai data vital yang tidak wajar.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InvalidVitalSignError(
+            f"{field} harus berupa angka dalam meter.",
+            context={"field": field, "value": value},
+        )
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise InvalidVitalSignError(
+            f"{field} harus berupa angka finit lebih besar dari 0.",
+            context={"field": field, "value": value},
+        )
+    if number > 3:
+        raise InvalidVitalSignError(
+            f"{field} tampaknya masih dalam sentimeter; gunakan meter "
+            f"(misalnya 170 cm ditulis 1.70).",
+            context={"field": field, "value": value, "hint_m": round(number / 100, 2)},
+        )
+    if not 0.3 <= number <= 2.5:
+        raise InvalidVitalSignError(
+            f"{field} harus antara 0.3 dan 2.5 meter.",
+            context={"field": field, "value": value},
+        )
+    return round(number, 2)
+
+
+def require_triage_level(value: int, field: str = "triage_level") -> int:
+    """Memastikan level triase berupa bilangan bulat 1 sampai 5."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 5:
+        raise InvalidTriageLevelError(
+            "Level triase harus bilangan bulat antara 1 (paling gawat) dan 5.",
+            context={"field": field, "value": value},
+        )
+    return value
 
 
 class MedicalStaff(ABC):
