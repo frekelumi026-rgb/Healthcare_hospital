@@ -48,7 +48,8 @@ class HospitalError(Exception):
         self.context: dict[str, Any] = dict(context or {})
 
     def __str__(self) -> str:
-        detail = ", ".join(f"{key}={value!r}" for key, value in sorted(self.context.items()))
+        detail = ", ".join(f"{key}={value!r}" for key,
+                           value in sorted(self.context.items()))
         suffix = f" ({detail})" if detail else ""
         return f"[{self.code}] {self.message}{suffix}"
 
@@ -123,6 +124,7 @@ class CorruptDataError(PersistenceError):
 
 class SerializationError(PersistenceError):
     code = "SERIALIZATION_FAILED"
+
 
 class InvalidShiftError(ValidationError):
     code = "INVALID_SHIFT"

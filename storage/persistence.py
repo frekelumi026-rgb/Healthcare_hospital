@@ -19,7 +19,8 @@ class PersistenceManager:
 
     def __init__(self, path: str | Path | None = None) -> None:
         if path is None:
-            self.__path = Path(__file__).resolve().parent.parent / "data" / "app_data.json"
+            self.__path = Path(__file__).resolve(
+            ).parent.parent / "data" / "app_data.json"
         else:
             self.__path = Path(path)
 

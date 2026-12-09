@@ -90,7 +90,8 @@ def require_height_m(value: float, field: str = "height_m") -> float:
         raise InvalidVitalSignError(
             f"{field} tampaknya masih dalam sentimeter; gunakan meter "
             f"(misalnya 170 cm ditulis 1.70).",
-            context={"field": field, "value": value, "hint_m": round(number / 100, 2)},
+            context={"field": field, "value": value,
+                     "hint_m": round(number / 100, 2)},
         )
     if not 0.3 <= number <= 2.5:
         raise InvalidVitalSignError(

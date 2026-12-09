@@ -131,7 +131,8 @@ class HospitalService:
         self.__audit.clear()
 
         for staff in (
-            Dokter("DR-001", "dr. Ani Prasetyo", 8, 450_000.0, "Cardiology", True),
+            Dokter("DR-001", "dr. Ani Prasetyo", 8,
+                   450_000.0, "Cardiology", True),
             Dokter("DR-002", "dr. Budi Santoso", 4, 380_000.0, "General"),
             Perawat("NS-001", "Sari Handayani", 5, 220_000.0, "malam", 2),
             Perawat("NS-002", "Rina Kartika", 2, 200_000.0, "pagi", 1),
@@ -179,7 +180,8 @@ class HospitalService:
 
     def add_ward(self, ward: BangsalRumahSakit) -> None:
         if not isinstance(ward, BangsalRumahSakit):
-            raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
+            raise InvalidValueError(
+                "Argumen ward harus berupa BangsalRumahSakit.")
         if ward.ward_code in self.__wards:
             raise InvalidValueError(
                 "Bangsal dengan kode tersebut sudah terdaftar.",
@@ -204,7 +206,8 @@ class HospitalService:
             full_name, age, triage_level, weight_kg, height_m
         )
         self.add_patient(patient)
-        self._log("REG-EMERGENSI", f"{patient.medical_id}, triase={triage_level}")
+        self._log("REG-EMERGENSI",
+                  f"{patient.medical_id}, triase={triage_level}")
         return patient
 
     def validate_vital_signs(
@@ -466,7 +469,8 @@ class HospitalService:
         if snapshot.get("version") != SNAPSHOT_VERSION:
             raise CorruptDataError(
                 "Versi snapshot tidak kompatibel.",
-                context={"expected": SNAPSHOT_VERSION, "found": snapshot.get("version")},
+                context={"expected": SNAPSHOT_VERSION,
+                         "found": snapshot.get("version")},
             )
         try:
             staff: dict[str, MedicalStaff] = {}
