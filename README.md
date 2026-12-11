@@ -20,7 +20,9 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 | 9 | Service layer dasar (`HospitalService`) | Anggota 3 | Selesai |
 | 10 | Exception handling & rollback bed di service layer | Anggota 2 | Selesai |
 | 11 | Validasi & edge cases (tinggi cm, vital sign, triase, duplikat) | Anggota 1 (ketua) | Selesai |
-| 12–14 | Refactoring, integrasi `main.py`, testing & presentasi | Semua | Belum |
+| 12 | Refactoring & PEP 8 seluruh file `.py` | Anggota 4 & ketua | Selesai |
+| 13 | Integrasi `main.py` (menu interaktif & `--demo`) | Anggota 4 | Belum |
+| 14 | Testing, submission & presentasi — **tag `v1.0`** | Semua | Belum |
 
 Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
 `models/domain.py` menyediakan `to_dict()` / `from_dict()` untuk semua kelas,
