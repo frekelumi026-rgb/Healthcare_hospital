@@ -21,7 +21,7 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 | 10 | Exception handling & rollback bed di service layer | Anggota 2 | Selesai |
 | 11 | Validasi & edge cases (tinggi cm, vital sign, triase, duplikat) | Anggota 1 (ketua) | Selesai |
 | 12 | Refactoring & PEP 8 seluruh file `.py` | Anggota 4 & ketua | Selesai |
-| 13 | Integrasi `main.py` (menu interaktif & `--demo`) | Anggota 4 | Belum |
+| 13 | Integrasi `main.py` (menu interaktif & `--demo`) | Anggota 4 & ketua | Selesai |
 | 14 | Testing, submission & presentasi — **tag `v1.0`** | Semua | Belum |
 
 Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
@@ -54,13 +54,13 @@ Healthcare_hospital/
 │   └── persistence.py     # JSON + pathlib, atomic write
 ├── data/
 │   └── app_data.json      # snapshot, diisi saat simpan
-└── main.py                # kerangka; diisi Hari 13
+└── main.py                # CLI: menu interaktif, reset, --demo
 ```
 
 ## Cara menjalankan
 
 ```bash
-python3 -m compileall -q models exceptions storage
+python3 -m compileall -q models exceptions storage main.py
 python3 - <<'PY'
 import exceptions
 assert len(exceptions.__all__) == 24
@@ -77,7 +77,16 @@ print("semua modul berhasil diimpor")
 PY
 ```
 
-Menu interaktif dan skenario `--demo` masuk pada tahap integrasi `main.py` (Hari 13).
+Perintah CLI:
+
+```bash
+python3 main.py reset           # isi ulang data/app_data.json dari data awal
+python3 main.py --demo          # delapan skenario otomatis (berkas sementara)
+python3 main.py                 # menu interaktif
+```
+
+`--demo` memakai berkas sementara agar tidak menimpa `data/app_data.json`.
+Gunakan `--data FILE` bila ingin mengarahkan snapshot ke lokasi tertentu.
 
 ## Alur git tim
 
