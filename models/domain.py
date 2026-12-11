@@ -262,8 +262,7 @@ class BangsalRumahSakit:
         self.__ward_code = require_text(ward_code, "ward_code")
         self.__ward_class = require_text(ward_class, "ward_class")
         self.__capacity = require_int(capacity, "capacity", 1, 200)
-        self.__equipment: list[PeralatanMedis] = self._build_default_equipment(
-        )
+        self.__equipment: list[PeralatanMedis] = self._build_default_equipment()
         self.__beds: dict[str, str | None] = {
             f"{self.__ward_code}-{index:02d}": None
             for index in range(1, self.__capacity + 1)
@@ -373,8 +372,9 @@ class BangsalRumahSakit:
 
     def _restore_equipment(self, records: list[dict[str, Any]]) -> None:
         """Rehidrasi peralatan tetap dibuat di dalam objek bangsal."""
-        self.__equipment = [PeralatanMedis.from_dict(
-            record) for record in records]
+        self.__equipment = [
+            PeralatanMedis.from_dict(record) for record in records
+        ]
 
     def _restore_beds(self, occupants: dict[str, Any]) -> None:
         for bed_code, patient_id in occupants.items():
