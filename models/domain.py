@@ -9,7 +9,6 @@ from uuid import uuid4
 from exceptions.custom_exceptions import (
     AdmissionClosedError,
     BedOccupiedError,
-    EmptyMedicalRecordError,
     EquipmentUnavailableError,
     InvalidValueError,
     InvalidVitalSignError,
@@ -138,7 +137,8 @@ class Perawat(MedicalStaff):
 
     @certification_level.setter
     def certification_level(self, value: int) -> None:
-        self.__certification_level = require_int(value, "certification_level", 1, 4)
+        self.__certification_level = require_int(
+            value, "certification_level", 1, 4)
 
     def calculate_shift_allowance(self) -> float:
         allowance = (
@@ -324,7 +324,8 @@ class BangsalRumahSakit:
         if not self.available_beds:
             raise WardFullError(
                 "Bangsal tidak memiliki tempat tidur kosong.",
-                context={"ward_code": self.__ward_code, "capacity": self.__capacity},
+                context={"ward_code": self.__ward_code,
+                         "capacity": self.__capacity},
             )
         return self.available_beds[0]
 
@@ -371,7 +372,9 @@ class BangsalRumahSakit:
 
     def _restore_equipment(self, records: list[dict[str, Any]]) -> None:
         """Rehidrasi peralatan tetap dibuat di dalam objek bangsal."""
-        self.__equipment = [PeralatanMedis.from_dict(record) for record in records]
+        self.__equipment = [
+            PeralatanMedis.from_dict(record) for record in records
+        ]
 
     def _restore_beds(self, occupants: dict[str, Any]) -> None:
         for bed_code, patient_id in occupants.items():
@@ -389,7 +392,7 @@ class BangsalRumahSakit:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "BangsalRumahSakit":
-        # Konstruktor mempertahankan composition, lalu data lama ditimpa internal.
+       
         ward = cls(
             ward_code=data["ward_code"],
             ward_class=data["ward_class"],
@@ -568,7 +571,8 @@ class AdmisiPasien:
         if not isinstance(doctor, Dokter):
             raise InvalidValueError("Argumen doctor harus berupa Dokter.")
         if not isinstance(ward, BangsalRumahSakit):
-            raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
+            raise InvalidValueError(
+                "Argumen ward harus berupa BangsalRumahSakit.")
         self.__patient = patient
         self.__doctor = doctor
         self.__ward = ward
@@ -641,7 +645,8 @@ class AdmisiPasien:
     def transfer_to(self, ward: BangsalRumahSakit, bed_code: str) -> None:
         """Memindahkan pasien ke bangsal lain sambil menjaga konsistensi bed."""
         if not isinstance(ward, BangsalRumahSakit):
-            raise InvalidValueError("Argumen ward harus berupa BangsalRumahSakit.")
+            raise InvalidValueError(
+                "Argumen ward harus berupa BangsalRumahSakit.")
         if ward.ward_code == self.__ward.ward_code:
             raise InvalidValueError(
                 "Bangsal tujuan harus berbeda dari bangsal saat ini.",
@@ -689,10 +694,12 @@ class AdmisiPasien:
         doctor: Dokter,
         ward: BangsalRumahSakit,
     ) -> "AdmisiPasien":
-        admission = cls(patient, doctor, ward, data["bed_code"], data["daily_rate"])
+        admission = cls(patient, doctor, ward,
+                        data["bed_code"], data["daily_rate"])
         admission.__admitted_at = datetime.fromisoformat(data["admitted_at"])
         if data["discharged_at"]:
-            admission.__discharged_at = datetime.fromisoformat(data["discharged_at"])
+            admission.__discharged_at = datetime.fromisoformat(
+                data["discharged_at"])
         return admission
 
     def __repr__(self) -> str:

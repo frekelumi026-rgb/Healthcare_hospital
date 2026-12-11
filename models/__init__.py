@@ -1,9 +1,8 @@
 """Paket model berorientasi objek.
 
-Tahap Hari 2: hanya ``MedicalStaff`` yang tersedia. Ekspor ``Doctor``,
-``Nurse``, ``MedicalEquipment``, ``HospitalWard``, ``Patient``, dan
-``PatientAdmission`` akan ditambahkan bersamaan dengan file
-``models/domain.py`` pada Hari 3–5.
+Saat ini hanya ``MedicalStaff`` yang diekspor dari paket ini.
+Kelas domain bahasa Indonesia ada di ``models/domain.py`` dan
+service layer ada di ``models/services.py``.
 """
 
 from models.base import MedicalStaff  # noqa: F401
