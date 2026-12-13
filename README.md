@@ -22,7 +22,7 @@ Repo ini dibangun bertahap mengikuti roadmap tim:
 | 11 | Validasi & edge cases (tinggi cm, vital sign, triase, duplikat) | Anggota 1 (ketua) | Selesai |
 | 12 | Refactoring & PEP 8 seluruh file `.py` | Anggota 4 & ketua | Selesai |
 | 13 | Integrasi `main.py` (menu interaktif & `--demo`) | Anggota 4 & ketua | Selesai |
-| 14 | Testing, submission & presentasi — **tag `v1.0`** | Semua | Belum |
+| 14 | Testing, submission & presentasi — **tag `v1.0`** | Semua | Selesai |
 
 Nama kelas domain menggunakan bahasa Indonesia sesuai instruksi tim.
 `models/domain.py` menyediakan `to_dict()` / `from_dict()` untuk semua kelas,
@@ -54,13 +54,16 @@ Healthcare_hospital/
 │   └── persistence.py     # JSON + pathlib, atomic write
 ├── data/
 │   └── app_data.json      # snapshot, diisi saat simpan
+├── tests/
+│   └── test_smoke.py      # 10 pengujian regresi (unittest)
 └── main.py                # CLI: menu interaktif, reset, --demo
 ```
 
 ## Cara menjalankan
 
 ```bash
-python3 -m compileall -q models exceptions storage main.py
+python3 -m compileall -q models exceptions storage main.py tests
+python3 -m unittest discover -s tests -v
 python3 - <<'PY'
 import exceptions
 assert len(exceptions.__all__) == 24
@@ -87,6 +90,12 @@ python3 main.py                 # menu interaktif
 
 `--demo` memakai berkas sementara agar tidak menimpa `data/app_data.json`.
 Gunakan `--data FILE` bila ingin mengarahkan snapshot ke lokasi tertentu.
+
+## Rilis
+
+- `v1-milestone1`: milestone Hari 7 (file storage & persistence).
+- `v1.0`: rilis final Hari 14. Setelah checkout, semua anggota menjalankan
+  `git pull main` sebelum latihan demo dan presentasi.
 
 ## Alur git tim
 
